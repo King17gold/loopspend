@@ -38,9 +38,11 @@ Live: https://loopspend.vercel.app
 - Payout claim links and reverse request links record the payout/request
   and the creator's details. Funding a request records sandbox test-balance
   intent only. No real USDC moves yet.
-- Global records code is ready (Supabase, see Data below) but Supabase env
-  vars are not connected on the live deployment yet, so live records still
-  fall back to per-device browser storage until that is set up.
+- Global records are live: Supabase is connected on the production
+  deployment, so payouts, requests, campaign spots, scans, cards issued
+  and proof numbers are the same on every device. Verified live on
+  31 Dec 2026 with a labelled test request (create, fund, claim, proof
+  counts moving globally, campaign spots untouched).
 - No token has been launched.
 
 ## Run it
