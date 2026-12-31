@@ -146,8 +146,8 @@ export default function CheckToken() {
           ))}
 
           <div className="row mt">
-            <a className="btn btn-primary" href="https://vibed.cards/hackathon" target="_blank" rel="noreferrer">
-              Trade on Vibed
+            <a className="btn btn-primary" href={`/terminal?ca=${result.ca}`}>
+              Open in terminal
             </a>
             {result.dexUrl && (
               <a className="btn btn-ghost btn-sm" href={result.dexUrl} target="_blank" rel="noreferrer">DexScreener</a>

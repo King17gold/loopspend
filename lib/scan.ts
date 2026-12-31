@@ -31,6 +31,10 @@ export type ScanResult = {
   signals: { label: string; points: number }[];
   holders: Holder[];
   dexUrl: string | null;
+  pairAddress: string | null;
+  dexId: string | null;
+  priceChange24h: number | null;
+  volume24h: number | null;
   checkedAt: string;
 };
 
@@ -53,6 +57,9 @@ type DexPair = {
   fdv?: number;
   liquidity?: { base?: number; usd?: number };
   pairCreatedAt?: number;
+  dexId?: string;
+  priceChange?: { h24?: number };
+  volume?: { h24?: number };
 };
 
 type RugReport = {
@@ -215,6 +222,10 @@ export async function scanToken(ca: string): Promise<ScanResult> {
               : "Holder",
     })),
     dexUrl: pair?.url ?? null,
+    pairAddress: pair?.pairAddress ?? null,
+    dexId: pair?.dexId ?? null,
+    priceChange24h: pair?.priceChange?.h24 ?? null,
+    volume24h: pair?.volume?.h24 ?? null,
     checkedAt: new Date().toISOString(),
   };
 }

@@ -19,7 +19,7 @@ export default function Home() {
         <div className="row">
           <Link href="/send" className="btn btn-primary">Send a payout</Link>
           <Link href="/request" className="btn btn-soft">Request payment</Link>
-          <Link href="/check" className="btn btn-ghost">Check a token</Link>
+          <Link href="/terminal" className="btn btn-ghost">Open terminal</Link>
         </div>
       </section>
 
@@ -46,11 +46,11 @@ export default function Home() {
           </span>
           <span className="go">›</span>
         </Link>
-        <Link href="/check" className="loop-step">
+        <Link href="/terminal" className="loop-step">
           <span className="n">2</span>
           <span>
-            <h3>Check token</h3>
-            <p>Paste a contract address. See the bundle score and who holds the supply.</p>
+            <h3>Check, then trade</h3>
+            <p>Search a memecoin, see price, chart and bundle score, then trade from your wallet.</p>
           </span>
           <span className="go">›</span>
         </Link>

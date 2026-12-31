@@ -19,6 +19,13 @@ LoopSpend is a Vibed Hackathon entry for creators and freelancers:
    scan (RugCheck holder data + DexScreener market data): bundle score 0–100,
    top wallet %, creator %, pool %, top 10 %, insider wallets, labelled top
    holders, plain verdict.
+   - **Trading terminal** (`/terminal`): search by name or symbol or paste a
+     contract address, live price, 24h change, market cap, liquidity and
+     DexScreener chart, bundle verdict shown before any trade link, watchlist
+     saved on the device, trade links out to Jupiter (signed in the user's own
+     Solana wallet) and Vibed. The card does not fund trades and LoopSpend
+     never holds user funds. Profit sweep section shows the 3% card top-up
+     fee before linking to the card page.
 3. **Spend** — a virtual card through the Vibed Cards API: issue, top up,
    balance, freeze/unfreeze, transactions, verification codes, reveal details,
    Apple Pay / Google Pay link. All calls go through server routes; the API
@@ -34,7 +41,9 @@ Live: https://loopspend.vercel.app
 - Vibed Cards API sandbox tested end to end: issue, $10 test top-up,
   balance, transactions, freeze/unfreeze, verification codes, wallet link
   and reveal all passed with a test key. Test funds only, no real money.
-- Bundle scan is real, using live RugCheck and DexScreener data.
+- Bundle scan and trading terminal are real, using live RugCheck and
+  DexScreener data. Trades execute in the user wallet on Jupiter; no
+  in-app trade execution or custody yet.
 - Payout claim links and reverse request links record the payout/request
   and the creator's details. Funding a request records sandbox test-balance
   intent only. No real USDC moves yet.

@@ -19,6 +19,9 @@ const ico = {
   request: (
     <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round"><path d="M12 3v12" /><path d="m7 10 5 5 5-5" /><path d="M4 21h16" /></svg>
   ),
+  terminal: (
+    <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round"><path d="M3 17l5-6 4 4 6-8" /><path d="M14 7h4v4" /></svg>
+  ),
   proof: (
     <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round"><path d="M20 6 9 17l-5-5" /></svg>
   ),
@@ -32,7 +35,8 @@ const links = [
   { href: "/send", label: "Send payout", short: "Send", icon: ico.send },
   { href: "/request", label: "Request", short: "Request", icon: ico.request },
   { href: "/check", label: "Check token", short: "Check", icon: ico.check },
-  { href: "/card", label: "My card", short: "My card", icon: ico.card },
+  { href: "/terminal", label: "Terminal", short: "Trade", icon: ico.terminal },
+  { href: "/card", label: "My card", short: "Card", icon: ico.card },
   { href: "/proof", label: "Proof", short: "Proof", icon: ico.proof },
 ];
 
