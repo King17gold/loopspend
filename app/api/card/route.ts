@@ -1,5 +1,6 @@
 import { NextResponse } from "next/server";
 import crypto from "node:crypto";
+import { logCardIssued } from "@/lib/record-scan";
 
 // Server-only proxy for the Vibed Cards API. The API key never reaches the
 // browser. Without VIBED_API_KEY every action returns an honest not-connected
@@ -163,6 +164,16 @@ export async function POST(req: Request) {
                         ? "Vibed says this card is not ready for that yet. Activation can take a few minutes after the first top-up."
                         : `Vibed answered ${res.status}. Nothing was charged for a refused request.`;
       return NextResponse.json({ error: message, code: data.code ?? null, mode }, { status: res.status });
+    }
+    if (action === "issue") {
+      const issued =
+        data.card && typeof data.card === "object"
+          ? (data.card as Record<string, unknown>)
+          : data;
+      await logCardIssued(
+        typeof issued.last4 === "string" ? issued.last4 : null,
+        typeof issued.status === "string" ? issued.status : "issued",
+      );
     }
     return NextResponse.json({ ...data, mode });
   } catch {

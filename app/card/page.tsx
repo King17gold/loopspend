@@ -20,6 +20,58 @@ type CardInfo = {
 type Tx = { id?: string; description?: string; amount_usd?: number; status?: string; date?: string };
 type Code = { code?: string; kind?: string; received_at?: string };
 
+function BalanceRow({ balance }: { balance?: number }) {
+  const [show, setShow] = useState(true);
+  return (
+    <div className="balrow">
+      <div>
+        <div className="k">Card balance</div>
+        <div className="v">{balance === undefined ? "—" : show ? `$${balance.toFixed(2)}` : "••••"}</div>
+      </div>
+      <button type="button" className="eye" aria-label={show ? "Hide balance" : "Show balance"}
+        onClick={() => setShow((s) => !s)}>
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round">
+          <path d="M2 12s3.5-6 10-6 10 6 10 6-3.5 6-10 6-10-6-10-6Z" /><circle cx="12" cy="12" r="3" />
+          {!show && <path d="M4 4l16 16" />}
+        </svg>
+      </button>
+    </div>
+  );
+}
+
+function VCard({ last4, status, frozen }: { last4?: string; status: string; frozen?: boolean }) {
+  return (
+    <section className="vcard" aria-label="LoopSpend virtual card">
+      <div className="top">
+        <div className="brand">
+          <span className="mark">
+            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.6" strokeLinecap="round">
+              <path d="M20 12a8 8 0 1 1-2.3-5.6" /><path d="M20 3v4h-4" />
+            </svg>
+          </span>
+          LoopSpend
+        </div>
+        <svg className="waves" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" aria-label="Contactless">
+          <path d="M6 8.5a5 5 0 0 1 0 7" /><path d="M9.5 6a9 9 0 0 1 0 12" /><path d="M13 3.5a13 13 0 0 1 0 17" />
+        </svg>
+      </div>
+      <div className="chiprow"><div className="chip" /></div>
+      <div className="spacer" />
+      <div className="num">••••&nbsp;&nbsp;••••&nbsp;&nbsp;••••&nbsp;&nbsp;{last4 || "••••"}</div>
+      <div className="bottom">
+        <div className="holder">
+          <div className="k">STATUS</div>
+          <div className={`v${frozen ? " frozen" : ""}`}><i />{status}</div>
+        </div>
+        <div className="right">
+          <div className="k">POWERED BY</div>
+          <div className="v">VIBED</div>
+        </div>
+      </div>
+    </section>
+  );
+}
+
 export default function MyCard() {
   const [connected, setConnected] = useState<boolean | null>(null);
   const [mode, setMode] = useState<string | null>(null);
@@ -166,16 +218,8 @@ export default function MyCard() {
 
       {connected === false && (
         <>
-          <section className="vcard" aria-label="Virtual card preview">
-            <div className="spread">
-              <span className="brand">LoopSpend</span>
-              <span className="powered">Powered by Vibed</span>
-            </div>
-            <div className="bal-lab" style={{ marginTop: "auto" }}>Balance</div>
-            <div className="bal" style={{ marginTop: 0 }}>—</div>
-            <div className="last4">•••• •••• •••• ••••</div>
-            <div className="status">Not issued yet</div>
-          </section>
+          <BalanceRow />
+          <VCard status="Not issued yet" />
           <section className="card">
             <h2>Vibed test key not connected yet</h2>
             <p className="muted" style={{ marginTop: 0 }}>
@@ -205,40 +249,30 @@ export default function MyCard() {
               : "Live mode is on. Issuing a card and topping up spend real USDC."}
           </div>
 
-          <section className="vcard">
-            <div className="spread">
-              <span className="brand">LoopSpend</span>
-              <span className="powered">Powered by Vibed</span>
+          <BalanceRow balance={cardId ? card?.balance_usd : undefined} />
+          <VCard
+            last4={cardId ? card?.last4 : undefined}
+            frozen={card?.frozen}
+            status={
+              !cardId
+                ? "No card yet"
+                : card?.activation_pending
+                  ? "Switching on"
+                  : card?.frozen
+                    ? "Frozen"
+                    : card?.status || "Active"
+            }
+          />
+          {cardId && card?.activation_pending && (
+            <div className="notice notice-info">
+              Switching on. Top up at least $10, then wait a few minutes.
             </div>
-            {cardId ? (
-              <>
-                <div className="bal">
-                  {card?.balance_usd !== undefined ? `$${card.balance_usd.toFixed(2)}` : "—"}
-                </div>
-                <div className="last4">
-                  {card?.last4 ? `•••• ${card.last4}` : "•••• •••• •••• ••••"}
-                  {card?.expiry ? `  ·  ${card.expiry}` : ""}
-                </div>
-                <p style={{ margin: "10px 0 0", color: "#cfc6ff", fontWeight: 700 }}>
-                  {card?.activation_pending
-                    ? "Switching on… top up at least $10, then wait a few minutes."
-                    : card?.frozen
-                      ? "Frozen"
-                      : card?.status || "Active"}
-                </p>
-                {card?.number && (
-                  <p className="mono" style={{ marginTop: 12 }}>
-                    {card.number} · CVV {card.cvv} · {card.expiry}
-                  </p>
-                )}
-              </>
-            ) : (
-              <>
-                <div className="bal">No card yet</div>
-                <div className="last4">Issue your virtual card below</div>
-              </>
-            )}
-          </section>
+          )}
+          {card?.number && (
+            <p className="mono" style={{ marginTop: 12 }}>
+              {card.number} · CVV {card.cvv} · {card.expiry}
+            </p>
+          )}
 
           {error && <div className="notice notice-err">{error}</div>}
           {notice && <div className="notice notice-ok">{notice}</div>}
