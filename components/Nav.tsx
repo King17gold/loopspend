@@ -16,6 +16,9 @@ const ico = {
   card: (
     <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round"><rect x="2" y="5" width="20" height="14" rx="3" /><path d="M2 10h20" /></svg>
   ),
+  request: (
+    <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round"><path d="M12 3v12" /><path d="m7 10 5 5 5-5" /><path d="M4 21h16" /></svg>
+  ),
   proof: (
     <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round"><path d="M20 6 9 17l-5-5" /></svg>
   ),
@@ -27,6 +30,7 @@ const ico = {
 const links = [
   { href: "/", label: "Home", short: "Home", icon: ico.home },
   { href: "/send", label: "Send payout", short: "Send", icon: ico.send },
+  { href: "/request", label: "Request", short: "Request", icon: ico.request },
   { href: "/check", label: "Check token", short: "Check", icon: ico.check },
   { href: "/card", label: "My card", short: "My card", icon: ico.card },
   { href: "/proof", label: "Proof", short: "Proof", icon: ico.proof },
@@ -34,7 +38,10 @@ const links = [
 
 export default function Nav() {
   const path = usePathname();
-  const active = (href: string) => (href === "/" ? path === "/" : path.startsWith(href));
+  const active = (href: string) =>
+    href === "/"
+      ? path === "/"
+      : path.startsWith(href) || (href === "/request" && path.startsWith("/campaign"));
   return (
     <>
       <header className="topbar">

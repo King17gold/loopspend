@@ -1,4 +1,4 @@
-import type { PublicPayout } from "@/lib/records";
+import type { PublicPayout, RecordKind, RecordStatus } from "@/lib/records";
 
 // Database row shape for payouts. Server routes only: claimer contact
 // fields must never be sent to the browser.
@@ -8,9 +8,12 @@ export type PayoutRow = {
   recipient_name: string;
   amount_usdc: number | string;
   note: string | null;
-  status: "sent" | "claimed";
+  kind?: RecordKind | null;
+  status: RecordStatus;
   created_at: string;
   claimed_at: string | null;
+  funded_at?: string | null;
+  expires_at?: string | null;
   claimer_name?: string | null;
   claimer_email?: string | null;
   claimer_phone?: string | null;
@@ -18,7 +21,7 @@ export type PayoutRow = {
 };
 
 export const PAYOUT_PUBLIC_COLUMNS =
-  "id,sender_name,recipient_name,amount_usdc,note,status,created_at,claimed_at";
+  "id,sender_name,recipient_name,amount_usdc,note,kind,status,created_at,claimed_at,funded_at,expires_at";
 
 export function toPublicPayout(row: PayoutRow): PublicPayout {
   return {
@@ -27,9 +30,12 @@ export function toPublicPayout(row: PayoutRow): PublicPayout {
     recipient: row.recipient_name,
     senderName: row.sender_name,
     note: row.note ?? "",
+    kind: row.kind ?? "payout",
     status: row.status,
     createdAt: row.created_at,
     claimedAt: row.claimed_at,
+    fundedAt: row.funded_at ?? null,
+    expiresAt: row.expires_at ?? null,
   };
 }
 

@@ -4,9 +4,17 @@ Get paid on Solana. Check before you trade. Spend anywhere.
 
 LoopSpend is a Vibed Hackathon entry for creators and freelancers:
 
-1. **Get paid** — a campaign owner creates a payout claim link. The creator
-   claims it and joins Solana. Claiming records the payout and the creator's
-   details; no real USDC moves yet. The app never fakes a transfer.
+1. **Get paid** — a campaign owner creates a payout claim link, or a
+   creator creates a reverse payment request link (`/request`) and the
+   sender funds it. The creator claims and joins Solana. Claiming records
+   the payout and the creator's details; no real USDC moves yet. The app
+   never fakes a transfer.
+   - **$10 test campaign** (`/campaign`): last day of 2026, 20 mutuals,
+     one request per handle, sender @Jamesbuilds01, ends 31 Dec 2026
+     11:59pm Africa/Lagos. This is sandbox test balance, not real money.
+     Selected mutuals are funded in test mode and try the virtual card
+     flow. Request status runs requested → funded → claimed; funding
+     records test-mode intent only.
 2. **Check token** — paste a Solana contract address for a live bundle-pattern
    scan (RugCheck holder data + DexScreener market data): bundle score 0–100,
    top wallet %, creator %, pool %, top 10 %, insider wallets, labelled top
@@ -27,8 +35,9 @@ Live: https://loopspend.vercel.app
   balance, transactions, freeze/unfreeze, verification codes, wallet link
   and reveal all passed with a test key. Test funds only, no real money.
 - Bundle scan is real, using live RugCheck and DexScreener data.
-- Payout claim links record the payout and the creator's details. No real
-  USDC moves yet.
+- Payout claim links and reverse request links record the payout/request
+  and the creator's details. Funding a request records sandbox test-balance
+  intent only. No real USDC moves yet.
 - Global records code is ready (Supabase, see Data below) but Supabase env
   vars are not connected on the live deployment yet, so live records still
   fall back to per-device browser storage until that is set up.

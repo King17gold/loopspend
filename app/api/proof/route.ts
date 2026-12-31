@@ -10,7 +10,8 @@ type ClaimedRow = { claimer_email: string | null; claimer_name: string | null };
 type RecentPayout = {
   recipient_name: string;
   amount_usdc: number | string;
-  status: "sent" | "claimed";
+  kind: "payout" | "request" | "campaign" | null;
+  status: "sent" | "requested" | "funded" | "claimed";
   created_at: string;
   claimed_at: string | null;
   claimer_name: string | null;
@@ -39,6 +40,10 @@ export async function GET(req: Request) {
     const [
       payoutsCreated,
       payoutsClaimed,
+      requestsCreated,
+      requestsFunded,
+      campaignRequests,
+      campaignFunded,
       scansDone,
       cardsIssued,
       claimed,
@@ -46,15 +51,19 @@ export async function GET(req: Request) {
       recentScans,
       recentCards,
     ] = await Promise.all([
-      sbCount("payouts?select=id"),
+      sbCount("payouts?select=id&kind=eq.payout"),
       sbCount("payouts?select=id&status=eq.claimed"),
+      sbCount("payouts?select=id&kind=in.(request,campaign)"),
+      sbCount("payouts?select=id&kind=in.(request,campaign)&status=in.(funded,claimed)"),
+      sbCount("payouts?select=id&kind=eq.campaign"),
+      sbCount("payouts?select=id&kind=eq.campaign&status=in.(funded,claimed)"),
       sbCount("scans?select=id"),
       sbCount("cards_issued?select=id"),
       sb<ClaimedRow[]>(
         "payouts?select=claimer_email,claimer_name&status=eq.claimed&limit=5000",
       ),
       sb<RecentPayout[]>(
-        "payouts?select=recipient_name,amount_usdc,status,created_at,claimed_at,claimer_name,claimer_email&order=created_at.desc&limit=10",
+        "payouts?select=recipient_name,amount_usdc,kind,status,created_at,claimed_at,claimer_name,claimer_email&order=created_at.desc&limit=10",
       ),
       sb<RecentScan[]>(
         "scans?select=contract_address,score,verdict,created_at&order=created_at.desc&limit=5",
@@ -71,14 +80,27 @@ export async function GET(req: Request) {
     );
 
     const ledger: LedgerRow[] = [
-      ...recentPayouts.map((p): LedgerRow => ({
-        kind: "payout",
-        at: p.claimed_at ?? p.created_at,
-        text:
-          p.status === "claimed"
-            ? `${Number(p.amount_usdc)} USDC payout claimed by ${maskName(p.claimer_name) || "a creator"}${p.claimer_email ? ` · ${maskEmail(p.claimer_email)}` : ""}`
-            : `${Number(p.amount_usdc)} USDC payout sent to ${p.recipient_name}`,
-      })),
+      ...recentPayouts.map((p): LedgerRow => {
+        const kind = p.kind ?? "payout";
+        const amt = Number(p.amount_usdc);
+        let text: string;
+        if (p.status === "claimed") {
+          text = `${amt} test USDC claimed by ${maskName(p.claimer_name) || p.recipient_name}${p.claimer_email ? ` · ${maskEmail(p.claimer_email)}` : ""}`;
+        } else if (kind === "campaign") {
+          text =
+            p.status === "funded"
+              ? `${amt} test USDC campaign request funded for ${p.recipient_name}`
+              : `${amt} test USDC campaign request from ${p.recipient_name}`;
+        } else if (kind === "request") {
+          text =
+            p.status === "funded"
+              ? `${amt} test USDC request funded for ${p.recipient_name}`
+              : `${amt} test USDC request from ${p.recipient_name}`;
+        } else {
+          text = `${amt} USDC payout sent to ${p.recipient_name}`;
+        }
+        return { kind, at: p.claimed_at ?? p.created_at, text };
+      }),
       ...recentScans.map((s): LedgerRow => ({
         kind: "scan",
         at: s.created_at,
@@ -101,6 +123,10 @@ export async function GET(req: Request) {
         payoutsClaimed,
         scansDone,
         cardsIssued,
+        requestsCreated,
+        requestsFunded,
+        campaignRequests,
+        campaignFunded,
       },
       ledger,
     };

@@ -10,8 +10,10 @@ import {
 
 export const dynamic = "force-dynamic";
 
-// Claim a payout. The update only matches rows still in "sent" status, so a
-// second claim changes nothing and returns the already-claimed state.
+// Claim a payout or a funded request. The update only matches rows in
+// "sent" (payout) or "funded" (request) status, so a second claim changes
+// nothing and returns the already-claimed state. A request that is still
+// "requested" cannot be claimed until the sender funds it.
 export async function POST(
   req: Request,
   { params }: { params: Promise<{ id: string }> },
@@ -67,7 +69,7 @@ export async function POST(
     // No select projection on the PATCH: return=representation gives the
     // updated row, and toPublicPayout strips claimer contact fields.
     const updated = await sb<PayoutRow[]>(
-      `payouts?id=eq.${id}&status=eq.sent`,
+      `payouts?id=eq.${id}&status=in.(sent,funded)`,
       {
         method: "PATCH",
         prefer: "return=representation",
@@ -98,6 +100,15 @@ export async function POST(
       return NextResponse.json(
         { error: "This payout was not found. Ask the sender to check the link." },
         { status: 404 },
+      );
+    }
+    if (rows[0].status === "requested") {
+      return NextResponse.json(
+        {
+          error:
+            "This request is not funded yet. The sender funds it first, then you can claim.",
+        },
+        { status: 409 },
       );
     }
     const sameClaimer =

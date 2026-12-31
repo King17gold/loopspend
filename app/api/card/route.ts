@@ -18,9 +18,74 @@ function keyMode(): "test" | "live" | null {
   return "live";
 }
 
+const TOPUP_MAX_USD = 500;
+
+// Plain English errors only. Raw provider text can contain endpoint
+// instructions (like a POST path) that must never reach users.
+function plainError(status: number, raw: string, mode: "test" | "live"): string {
+  const text = raw.toLowerCase();
+  if (
+    status === 402 ||
+    text.includes("insufficient") ||
+    text.includes("balance is too low") ||
+    text.includes("sandbox balance")
+  ) {
+    return mode === "test"
+      ? "Your test balance is too low for that amount. Top up a smaller amount, or reset the sandbox balance below to get a fresh $1,000 in test funds."
+      : "Your API balance is too low for that amount. Add funds, or top up a smaller amount. Nothing was charged.";
+  }
+  if (status === 409) {
+    return "This card is not ready for that yet. Activation can take a few minutes after the first top-up.";
+  }
+  if (status === 401 || status === 403) {
+    return "The card service refused this request. Nothing was charged. Check the server key setup.";
+  }
+  if (status === 404) return "That card was not found on this account.";
+  if (status === 429) return "Too many card requests right now. Wait a few minutes and try again. Nothing was charged.";
+  if (status >= 500) return "The card service is busy right now. Nothing was charged. Try again in a minute.";
+  // Keep short, safe provider wording; drop anything with endpoint paths,
+  // URLs, or instruction-like fragments.
+  const clean = raw
+    .split(/(?<=[.!?])\s+/)
+    .filter(
+      (part) =>
+        !/\b(GET|POST|PUT|PATCH|DELETE)\b/.test(part) &&
+        !part.includes("/") &&
+        !part.toLowerCase().includes("http"),
+    )
+    .join(" ")
+    .trim();
+  if (clean && clean.length <= 180) return clean;
+  return "That card request was refused. Nothing was charged. Check the details and try again.";
+}
+
+async function apiBalanceUsd(key: string): Promise<number | null> {
+  try {
+    const res = await fetch(`${BASE}/balance`, {
+      headers: { Authorization: `Bearer ${key}` },
+      cache: "no-store",
+      signal: AbortSignal.timeout(10_000),
+    });
+    if (!res.ok) return null;
+    const data = (await res.json().catch(() => ({}))) as Record<string, unknown>;
+    return typeof data.balance_usd === "number" ? data.balance_usd : null;
+  } catch {
+    return null;
+  }
+}
+
 export async function GET() {
   const mode = keyMode();
-  return NextResponse.json({ connected: mode !== null, mode });
+  const apiBalance =
+    mode !== null
+      ? await apiBalanceUsd(process.env.VIBED_API_KEY as string)
+      : null;
+  return NextResponse.json({
+    connected: mode !== null,
+    mode,
+    apiBalanceUsd: apiBalance,
+    topupMaxUsd: TOPUP_MAX_USD,
+  });
 }
 
 type Action =
@@ -32,7 +97,8 @@ type Action =
   | "unfreeze"
   | "codes"
   | "transactions"
-  | "wallet";
+  | "wallet"
+  | "resetSandbox";
 
 export async function POST(req: Request) {
   const mode = keyMode();
@@ -85,6 +151,14 @@ export async function POST(req: Request) {
       if (!Number.isFinite(amount) || amount < 9) {
         return NextResponse.json({ error: "Top-up minimum is $9. First top-up minimum is $10." }, { status: 400 });
       }
+      if (amount > TOPUP_MAX_USD) {
+        return NextResponse.json(
+          {
+            error: `Top up at most $${TOPUP_MAX_USD} at a time${mode === "test" ? " in test mode" : ""}. Try $${TOPUP_MAX_USD} or less.`,
+          },
+          { status: 400 },
+        );
+      }
       path = `/cards/${encodeURIComponent(cardId)}/topup`;
       payload = { amount };
       break;
@@ -120,8 +194,38 @@ export async function POST(req: Request) {
       path = `/cards/${encodeURIComponent(cardId)}/wallet-code`;
       payload = {};
       break;
+    case "resetSandbox": {
+      if (mode !== "test") {
+        return NextResponse.json(
+          { error: "Sandbox reset is only available in test mode." },
+          { status: 403 },
+        );
+      }
+      path = "/sandbox/reset";
+      payload = {};
+      break;
+    }
     default:
       return NextResponse.json({ error: "Unknown card action." }, { status: 400 });
+  }
+
+  if (action === "topup") {
+    const amount = Number(body.amount);
+    const balance = await apiBalanceUsd(key);
+    if (balance !== null && amount * 1.03 > balance) {
+      return NextResponse.json(
+        {
+          error:
+            mode === "test"
+              ? `Your test balance is $${balance.toFixed(2)}, so a $${amount} top-up (plus 3% fee) is too much. Top up less, or reset the sandbox balance below to get a fresh $1,000 in test funds.`
+              : `Your API balance is $${balance.toFixed(2)}, so a $${amount} top-up (plus 3% fee) is too much. Add funds or top up less. Nothing was charged.`,
+          code: "INSUFFICIENT_BALANCE",
+          mode,
+          apiBalanceUsd: balance,
+        },
+        { status: 402 },
+      );
+    }
   }
 
   try {
@@ -163,7 +267,10 @@ export async function POST(req: Request) {
                       : res.status === 409
                         ? "Vibed says this card is not ready for that yet. Activation can take a few minutes after the first top-up."
                         : `Vibed answered ${res.status}. Nothing was charged for a refused request.`;
-      return NextResponse.json({ error: message, code: data.code ?? null, mode }, { status: res.status });
+      return NextResponse.json(
+        { error: plainError(res.status, message, mode), code: data.code ?? null, mode },
+        { status: res.status },
+      );
     }
     if (action === "issue") {
       const issued =

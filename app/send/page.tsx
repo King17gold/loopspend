@@ -27,7 +27,7 @@ export default function SendPayout() {
   // Refresh claimed status for payouts saved in global records, so the
   // sender sees the claim land without the creator's device.
   useEffect(() => {
-    const globals = loadStore().payouts.filter((p) => p.global && p.status === "sent");
+    const globals = loadStore().payouts.filter((p) => p.global && p.status === "sent" && (!p.kind || p.kind === "payout"));
     if (!globals.length) return;
     let live = true;
     Promise.all(
@@ -209,10 +209,10 @@ export default function SendPayout() {
 
       <section className="card">
         <h2>Your payouts</h2>
-        {store.payouts.length === 0 ? (
+        {store.payouts.filter((p) => !p.kind || p.kind === "payout").length === 0 ? (
           <div className="empty"><div className="t">No payouts yet</div>Create the first claim link above.</div>
         ) : (
-          store.payouts.map((p) => (
+          store.payouts.filter((p) => !p.kind || p.kind === "payout").map((p) => (
             <div key={p.id} className="list-item">
               <div className="spread">
                 <strong>{p.amountUsdc} USDC to {p.creator}</strong>

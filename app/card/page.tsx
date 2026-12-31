@@ -86,15 +86,24 @@ export default function MyCard() {
   const [busy, setBusy] = useState("");
   const [error, setError] = useState("");
   const [notice, setNotice] = useState("");
+  const [apiBalance, setApiBalance] = useState<number | null>(null);
+  const [confirmReset, setConfirmReset] = useState(false);
 
   useEffect(() => {
     setCardId(loadStore().cardId);
     fetch("/api/card")
       .then((r) => r.json())
-      .then((d: { connected: boolean; mode: string | null }) => {
-        setConnected(d.connected);
-        setMode(d.mode);
-      })
+      .then(
+        (d: {
+          connected: boolean;
+          mode: string | null;
+          apiBalanceUsd?: number | null;
+        }) => {
+          setConnected(d.connected);
+          setMode(d.mode);
+          if (typeof d.apiBalanceUsd === "number") setApiBalance(d.apiBalanceUsd);
+        },
+      )
       .catch(() => setConnected(false));
   }, []);
 
@@ -114,9 +123,19 @@ export default function MyCard() {
         wallet_link?: string;
         status?: string;
       };
+      const bal = (data as { apiBalanceUsd?: number }).apiBalanceUsd;
+      if (typeof bal === "number") setApiBalance(bal);
       if (!res.ok) {
-        setError(data.error || "Card action failed.");
+        const raw = data.error || "Card action failed.";
+        setError(
+          /\b(GET|POST|PUT|PATCH|DELETE)\b.*\//.test(raw)
+            ? "Your test balance is too low for that amount. Top up a smaller amount, or reset the sandbox balance below."
+            : raw,
+        );
         return null;
+      }
+      if (typeof data.balance_usd === "number" && action !== "get" && action !== "reveal") {
+        setApiBalance(data.balance_usd);
       }
       return data;
     } catch {
@@ -165,7 +184,28 @@ export default function MyCard() {
 
   async function doTopup(e: React.FormEvent) {
     e.preventDefault();
-    const data = await call("topup", { amount: Number(topup) });
+    const amt = Number(topup);
+    if (!Number.isFinite(amt) || amt < 9) {
+      setError("Top-up minimum is $9. First top-up minimum is $10.");
+      return;
+    }
+    if (amt > 500) {
+      setError(
+        mode === "test"
+          ? "Top up at most $500 at a time in test mode. Your sandbox starts with $1,000 in test funds."
+          : "Top up at most $500 at a time.",
+      );
+      return;
+    }
+    if (apiBalance !== null && amt * 1.03 > apiBalance) {
+      setError(
+        mode === "test"
+          ? `Your test balance is $${apiBalance.toFixed(2)}, so $${amt} plus the 3% fee is too much. Top up less, or reset the sandbox balance below to get a fresh $1,000 in test funds.`
+          : `Your API balance is $${apiBalance.toFixed(2)}, so $${amt} plus the 3% fee is too much. Add funds or top up less.`,
+      );
+      return;
+    }
+    const data = await call("topup", { amount: amt });
     if (data) {
       setNotice("Top-up sent to Vibed. It can take a few minutes to land on the card.");
       refresh();
@@ -208,6 +248,25 @@ export default function MyCard() {
     else if (data) setNotice("Add this card by hand in Apple Wallet or Google Wallet using Show card details.");
   }
 
+  async function resetSandbox() {
+    const data = await call("resetSandbox");
+    setConfirmReset(false);
+    if (data) {
+      if (typeof data.balance_usd !== "number") setApiBalance(1000);
+      setNotice(
+        "Sandbox reset done. You have a fresh $1,000 in test funds. Issue or top up a test card to keep testing.",
+      );
+      refresh();
+    }
+  }
+
+  const topupAmt = Number(topup);
+  const topupTooMuch =
+    apiBalance !== null &&
+    Number.isFinite(topupAmt) &&
+    topupAmt > 0 &&
+    topupAmt * 1.03 > apiBalance;
+
   return (
     <div>
       <p className="eyebrow">My virtual card</p>
@@ -248,6 +307,56 @@ export default function MyCard() {
               ? "Test mode is on. Cards and money here are Vibed test funds, not real money."
               : "Live mode is on. Issuing a card and topping up spend real USDC."}
           </div>
+
+          {mode === "test" && (
+            <section className="card" style={{ marginTop: 12 }}>
+              <div className="spread">
+                <div>
+                  <h3 style={{ margin: 0 }}>Sandbox test balance</h3>
+                  <p className="muted small" style={{ margin: "4px 0 0" }}>
+                    {apiBalance !== null
+                      ? `$${apiBalance.toFixed(2)} in test funds left. Test cards and top-ups spend from this, not real money.`
+                      : "Test cards and top-ups spend sandbox test funds, not real money."}
+                  </p>
+                </div>
+                {!confirmReset ? (
+                  <button
+                    type="button"
+                    className="btn btn-soft btn-sm"
+                    onClick={() => setConfirmReset(true)}
+                    disabled={busy === "resetSandbox"}
+                  >
+                    Reset sandbox balance
+                  </button>
+                ) : (
+                  <div className="row">
+                    <button
+                      type="button"
+                      className="btn btn-primary btn-sm"
+                      onClick={resetSandbox}
+                      disabled={busy === "resetSandbox"}
+                    >
+                      {busy === "resetSandbox" ? "Resetting…" : "Yes, reset to $1,000"}
+                    </button>
+                    <button
+                      type="button"
+                      className="btn btn-ghost btn-sm"
+                      onClick={() => setConfirmReset(false)}
+                    >
+                      Cancel
+                    </button>
+                  </div>
+                )}
+              </div>
+              {confirmReset && (
+                <p className="muted small" style={{ margin: "10px 0 0" }}>
+                  This starts the sandbox over with a fresh $1,000 in test
+                  funds. Old test cards may stop working. No real money is
+                  involved.
+                </p>
+              )}
+            </section>
+          )}
 
           <BalanceRow balance={cardId ? card?.balance_usd : undefined} />
           <VCard
@@ -309,10 +418,25 @@ export default function MyCard() {
                 <h2>Top up</h2>
                 <label className="field">
                   <span>Amount (USD)</span>
-                  <input type="number" min="9" step="1" inputMode="decimal" value={topup}
+                  <input type="number" min="9" max="500" step="1" inputMode="decimal" value={topup}
                     onChange={(e) => setTopup(e.target.value)} />
                 </label>
-                <p className="muted small">Minimum $9. First top-up minimum $10. Vibed adds a 3% top-up fee.</p>
+                <p className="muted small">
+                  Minimum $9, maximum $500 at a time. First top-up minimum $10.
+                  Vibed adds a 3% top-up fee.
+                  {apiBalance !== null
+                    ? ` ${mode === "test" ? "Test balance" : "API balance"} left: $${apiBalance.toFixed(2)}.`
+                    : ""}
+                </p>
+                {topupTooMuch && (
+                  <div className="notice notice-warn">
+                    That is more than your {mode === "test" ? "test" : "API"}{" "}
+                    balance with the 3% fee. Top up less
+                    {mode === "test"
+                      ? ", or reset the sandbox balance above to get a fresh $1,000 in test funds."
+                      : " or add funds first."}
+                  </div>
+                )}
                 <button type="submit" className="btn btn-primary btn-block mt" disabled={busy === "topup"}>
                   {busy === "topup" ? "Topping up…" : "Top up card"}
                 </button>

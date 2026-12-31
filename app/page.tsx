@@ -18,7 +18,22 @@ export default function Home() {
         </p>
         <div className="row">
           <Link href="/send" className="btn btn-primary">Send a payout</Link>
+          <Link href="/request" className="btn btn-soft">Request payment</Link>
           <Link href="/check" className="btn btn-ghost">Check a token</Link>
+        </div>
+      </section>
+
+      <section className="card" style={{ marginTop: 16 }}>
+        <div className="spread">
+          <div>
+            <p className="eyebrow" style={{ marginBottom: 4 }}>Last day of 2026 · Test mode</p>
+            <h2 style={{ margin: 0 }}>$10 test balance for 20 mutuals</h2>
+            <p className="muted small" style={{ margin: "6px 0 0" }}>
+              Create a request link, comment it below the post, get funded in
+              sandbox test mode. Not real money.
+            </p>
+          </div>
+          <Link href="/campaign" className="btn btn-primary btn-sm">Join campaign</Link>
         </div>
       </section>
 
@@ -27,7 +42,7 @@ export default function Home() {
           <span className="n">1</span>
           <span>
             <h3>Get paid</h3>
-            <p>A campaign owner sends a claim link. The creator claims and joins Solana.</p>
+            <p>A campaign owner sends a claim link, or a creator sends a request link. They claim and join Solana.</p>
           </span>
           <span className="go">›</span>
         </Link>

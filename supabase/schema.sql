@@ -13,15 +13,22 @@ create table if not exists public.payouts (
   recipient_name text not null,
   amount_usdc numeric(14, 2) not null check (amount_usdc > 0 and amount_usdc <= 100000),
   note text,
-  status text not null default 'sent' check (status in ('sent', 'claimed')),
+  -- payout: sender creates a claim link. request/campaign: creator asks
+  -- first, sender funds (records test-balance intent), creator claims.
+  kind text not null default 'payout' check (kind in ('payout', 'request', 'campaign')),
+  status text not null default 'sent'
+    check (status in ('sent', 'requested', 'funded', 'claimed')),
   created_at timestamptz not null default now(),
+  funded_at timestamptz,
+  expires_at timestamptz,
   claimed_at timestamptz,
   claimer_name text,
   claimer_email text,
   claimer_phone text,
   claimer_wallet text,
   check (
-    (status = 'sent' and claimed_at is null)
+    (status in ('sent', 'requested') and claimed_at is null)
+    or (status = 'funded' and funded_at is not null and claimed_at is null)
     or (status = 'claimed' and claimed_at is not null)
   )
 );
@@ -47,6 +54,12 @@ create index if not exists payouts_created_at_idx
   on public.payouts (created_at desc);
 create index if not exists payouts_status_idx
   on public.payouts (status);
+create index if not exists payouts_kind_idx
+  on public.payouts (kind, created_at desc);
+-- Campaign: one request per handle, enforced by the database.
+create unique index if not exists payouts_campaign_handle_unique
+  on public.payouts (lower(recipient_name))
+  where kind = 'campaign';
 create index if not exists payouts_claimer_email_idx
   on public.payouts (lower(claimer_email))
   where status = 'claimed';
@@ -63,3 +76,16 @@ alter table public.cards_issued enable row level security;
 revoke all on public.payouts from anon, authenticated;
 revoke all on public.scans from anon, authenticated;
 revoke all on public.cards_issued from anon, authenticated;
+
+-- Migration for a payouts table created before request/campaign mode:
+-- alter table public.payouts
+--   add column if not exists kind text not null default 'payout',
+--   add column if not exists funded_at timestamptz,
+--   add column if not exists expires_at timestamptz;
+-- Then drop the old status/timing check constraints (names vary) and add:
+-- alter table public.payouts
+--   add constraint payouts_kind_check check (kind in ('payout','request','campaign')),
+--   add constraint payouts_status_check
+--     check (status in ('sent','requested','funded','claimed'));
+-- create unique index if not exists payouts_campaign_handle_unique
+--   on public.payouts (lower(recipient_name)) where kind = 'campaign';

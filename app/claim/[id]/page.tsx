@@ -83,7 +83,11 @@ function ClaimInner() {
   const amount = payout?.amountUsdc ?? legacy?.amountUsdc ?? existing?.amountUsdc;
   const creator = payout?.recipient || legacy?.creator || existing?.creator || "";
   const note = payout?.note || legacy?.note || existing?.note || "";
-  const senderName = payout?.senderName || "";
+  const senderName = payout?.senderName || legacy?.sender || existing?.sender || "";
+  const recordKind = payout?.kind || legacy?.kind || existing?.kind || "payout";
+  const recordStatus = payout?.status || existing?.status || legacy?.status || "sent";
+  const waitingFunding =
+    recordKind !== "payout" && recordStatus === "requested" && !done;
 
   async function claim(e: React.FormEvent) {
     e.preventDefault();
@@ -136,8 +140,12 @@ function ClaimInner() {
       id,
       amountUsdc: amount ?? 0,
       creator,
+      sender: senderName || undefined,
       note,
+      kind: recordKind,
       status: "claimed" as const,
+      fundedAt: found?.fundedAt,
+      expiresAt: found?.expiresAt || legacy?.expiresAt || undefined,
       createdAt: found?.createdAt ?? new Date().toISOString(),
       claimedAt: new Date().toISOString(),
       claimName: name.trim(),
@@ -181,26 +189,44 @@ function ClaimInner() {
 
   return (
     <div>
-      <p className="eyebrow">You got paid</p>
+      <p className="eyebrow">{recordKind === "payout" ? "You got paid" : "Test balance request"}</p>
       <h1 className="page-title">{creator ? `${creator}, this is yours` : "This payout is yours"}</h1>
       <section className="card" style={{ marginTop: 4 }}>
         <p className="eyebrow" style={{ marginBottom: 4 }}>Payout amount</p>
-        <div className="amount-hero">{amount} USDC</div>
+        <div className="amount-hero">{recordKind === "payout" ? `${amount} USDC` : `$${amount} test USDC`}</div>
         {note && <p className="muted" style={{ margin: "8px 0 0" }}>“{note}”</p>}
         {senderName && (
           <div className="ledger" style={{ marginTop: 10 }}><span className="k">From</span><span className="v">{senderName}</span></div>
         )}
         <div className="ledger" style={senderName ? undefined : { marginTop: 10 }}><span className="k">Network</span><span className="v">Solana</span></div>
-        <div className="ledger"><span className="k">Status</span><span className="v">{done ? "Claimed" : "Ready to claim"}</span></div>
+        <div className="ledger"><span className="k">Status</span><span className="v">{done ? "Claimed" : waitingFunding ? "Waiting for sender to fund" : recordStatus === "funded" ? "Funded in test mode" : "Ready to claim"}</span></div>
       </section>
 
-      {done ? (
+      {waitingFunding ? (
+        <section className="card">
+          <h2>Not funded yet</h2>
+          <p>
+            The sender funds this request in sandbox test mode first, then
+            this page opens for claiming. No real USDC moves in this flow.
+          </p>
+          <div className="row">
+            <Link href={`/request/${id}`} className="btn btn-primary">
+              Open request page
+            </Link>
+            <Link href="/check" className="btn btn-ghost">
+              Check a token
+            </Link>
+          </div>
+        </section>
+      ) : done ? (
         <section className="card">
           <h2>{alreadyClaimed ? "Already claimed" : "Payout recorded"}</h2>
           <p>
             {alreadyClaimed
               ? "This payout was already claimed. If that was not you, tell the sender."
-              : "Your claim is saved. Card top-up happens after the Vibed test key is connected on the server. No USDC has moved yet, and LoopSpend will not pretend it has."}
+              : recordKind === "payout"
+                ? "Your claim is saved. No real USDC has moved yet, and LoopSpend will not pretend it has."
+                : "Your test balance claim is saved. This is sandbox test balance, not real money. Try the virtual card flow next."}
           </p>
           <p className="muted">Next steps in your loop:</p>
           <div className="row">
