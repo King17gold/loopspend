@@ -3,9 +3,9 @@
 export const CAMPAIGN_AMOUNT = 10;
 export const CAMPAIGN_MAX_SPOTS = 20;
 export const CAMPAIGN_SENDER = "@Jamesbuilds01";
-// End of 31 Dec 2026 in Africa/Lagos (UTC+1) = 22:59:59 UTC.
-export const CAMPAIGN_EXPIRY_ISO = "2026-12-31T22:59:59.000Z";
-export const CAMPAIGN_EXPIRY_LABEL = "31 Dec 2026, 11:59pm Lagos time";
+// Extended to end of 7 Jan 2027 in Africa/Lagos (UTC+1) = 22:59:59 UTC.
+export const CAMPAIGN_EXPIRY_ISO = "2027-01-07T22:59:59.000Z";
+export const CAMPAIGN_EXPIRY_LABEL = "7 Jan 2027, 11:59pm Lagos time";
 
 export function campaignClosed(now = new Date()): boolean {
   return now.getTime() > new Date(CAMPAIGN_EXPIRY_ISO).getTime();

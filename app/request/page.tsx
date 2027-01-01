@@ -16,7 +16,7 @@ function RequestInner() {
       </h1>
       <p className="page-sub">
         {campaign
-          ? "Last day of 2026. Create your request link, comment it below the post, and get funded in test mode."
+          ? "New Year campaign, ends 7 Jan 2027. Create your request link, comment it below the post, and get funded in test mode."
           : "Create a request link. The sender opens it, funds you in test mode, then you claim."}
       </p>
       <div className="row" style={{ marginBottom: 4 }}>

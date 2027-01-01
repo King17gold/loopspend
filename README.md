@@ -9,9 +9,9 @@ LoopSpend is a Vibed Hackathon entry for creators and freelancers:
    sender funds it. The creator claims and joins Solana. Claiming records
    the payout and the creator's details; no real USDC moves yet. The app
    never fakes a transfer.
-   - **$10 test campaign** (`/campaign`): last day of 2026, 20 mutuals,
-     one request per handle, sender @Jamesbuilds01, ends 31 Dec 2026
-     11:59pm Africa/Lagos. This is sandbox test balance, not real money.
+   - **$10 test campaign** (`/campaign`): New Year campaign, 20 mutuals,
+     one request per handle, sender @Jamesbuilds01, extended to end
+     7 Jan 2027 11:59pm Africa/Lagos. This is sandbox test balance, not real money.
      Selected mutuals are funded in test mode and try the virtual card
      flow. Request status runs requested → funded → claimed; funding
      records test-mode intent only.

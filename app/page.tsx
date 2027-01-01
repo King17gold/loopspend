@@ -26,7 +26,7 @@ export default function Home() {
       <section className="card" style={{ marginTop: 16 }}>
         <div className="spread">
           <div>
-            <p className="eyebrow" style={{ marginBottom: 4 }}>Last day of 2026 · Test mode</p>
+            <p className="eyebrow" style={{ marginBottom: 4 }}>New Year campaign · Test mode</p>
             <h2 style={{ margin: 0 }}>$10 test balance for 20 mutuals</h2>
             <p className="muted small" style={{ margin: "6px 0 0" }}>
               Create a request link, comment it below the post, get funded in

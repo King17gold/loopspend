@@ -6,6 +6,7 @@ import {
   toPublicPayout,
   type PayoutRow,
 } from "@/lib/payout-row";
+import { extendCampaignRow } from "@/lib/campaign-server";
 
 export const dynamic = "force-dynamic";
 
@@ -35,7 +36,8 @@ export async function GET(
         { status: 404 },
       );
     }
-    return NextResponse.json({ configured: true, payout: toPublicPayout(rows[0]) });
+    const row = await extendCampaignRow(rows[0]);
+    return NextResponse.json({ configured: true, payout: toPublicPayout(row) });
   } catch {
     return NextResponse.json(
       { error: "Could not load this payout. Try again in a moment." },

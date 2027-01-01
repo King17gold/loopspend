@@ -7,7 +7,8 @@ import {
   toPublicPayout,
   type PayoutRow,
 } from "@/lib/payout-row";
-import { handleKey } from "@/lib/campaign";
+import { CAMPAIGN_EXPIRY_LABEL, handleKey } from "@/lib/campaign";
+import { extendCampaignRow } from "@/lib/campaign-server";
 
 export const dynamic = "force-dynamic";
 
@@ -53,7 +54,7 @@ export async function POST(
         { status: 404 },
       );
     }
-    const row = rows[0];
+    const row = await extendCampaignRow(rows[0]);
     if (row.kind === "payout" || !row.kind) {
       return NextResponse.json(
         { error: "This is a payout claim link, not a payment request." },
@@ -69,7 +70,7 @@ export async function POST(
     }
     if (row.expires_at && new Date(row.expires_at).getTime() < Date.now()) {
       return NextResponse.json(
-        { error: "This campaign request expired on 31 Dec 2026, 11:59pm Lagos time." },
+        { error: `This campaign request expired on ${CAMPAIGN_EXPIRY_LABEL}.` },
         { status: 410 },
       );
     }

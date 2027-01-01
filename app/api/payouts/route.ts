@@ -5,6 +5,7 @@ import { toPublicPayout, type PayoutRow } from "@/lib/payout-row";
 import {
   CAMPAIGN_AMOUNT,
   CAMPAIGN_EXPIRY_ISO,
+  CAMPAIGN_EXPIRY_LABEL,
   CAMPAIGN_MAX_SPOTS,
   CAMPAIGN_SENDER,
   campaignClosed,
@@ -75,7 +76,7 @@ export async function POST(req: Request) {
 
   if (isCampaign && campaignClosed()) {
     return NextResponse.json(
-      { error: "This campaign ended on 31 Dec 2026, 11:59pm Lagos time." },
+      { error: `This campaign ended on ${CAMPAIGN_EXPIRY_LABEL}.` },
       { status: 410 },
     );
   }

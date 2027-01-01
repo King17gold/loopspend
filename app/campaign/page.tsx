@@ -8,7 +8,7 @@ import {
 export default function CampaignPage() {
   return (
     <div>
-      <p className="eyebrow">Last day of 2026 · Test mode</p>
+      <p className="eyebrow">New Year campaign · Test mode</p>
       <h1 className="page-title">$10 test balance for 20 mutuals</h1>
       <p className="page-sub">
         {CAMPAIGN_SENDER} is testing LoopSpend with mutuals. Create your

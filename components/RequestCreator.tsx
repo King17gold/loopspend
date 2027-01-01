@@ -16,7 +16,7 @@ import {
 
 // Reverse request creator. General mode: creator sets amount + sender.
 // Campaign mode: fixed $10 test balance, sender prefilled, one per handle,
-// 20 spots, ends 31 Dec 2026 Lagos time. Sandbox test balance only.
+// 20 spots, ends 7 Jan 2027 Lagos time. Sandbox test balance only.
 export default function RequestCreator({
   mode,
 }: {
@@ -256,7 +256,7 @@ export default function RequestCreator({
           <textarea
             placeholder={
               campaign
-                ? "Last day of 2026, testing LoopSpend with my mutuals."
+                ? "New Year, testing LoopSpend with my mutuals."
                 : "For the clips this week, thanks."
             }
             value={note}
